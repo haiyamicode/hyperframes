@@ -27,7 +27,7 @@ interface HookHandle {
   spies: Spies;
 }
 
-function setupHook(): HookHandle {
+function setupHook(options: { muteKey?: boolean; inOutKeys?: boolean } = {}): HookHandle {
   const spies: Spies = {
     seek: vi.fn(),
     play: vi.fn(),
@@ -49,6 +49,7 @@ function setupHook(): HookHandle {
       iframeShortcutCleanupRef,
       getAdapter: () => null,
       ...spies,
+      ...options,
     });
     useEffect(() => {
       captured = result;
@@ -259,6 +260,47 @@ describe("usePlaybackKeyboard — mute & loop shortcuts (#905)", () => {
 
     expect(spies.play).toHaveBeenCalledTimes(1);
     expect(usePlayerStore.getState().loopEnabled).toBe(false);
+  });
+});
+
+describe("usePlaybackKeyboard — a host without audio controls or in/out markers", () => {
+  it("M doesn't mute when the host shows no audio controls", () => {
+    const { dispatch } = setupHook({ muteKey: false });
+    usePlayerStore.setState({ audioMuted: false });
+
+    act(() => {
+      dispatch(keydown({ code: "KeyM", key: "m" }));
+    });
+
+    expect(usePlayerStore.getState().audioMuted).toBe(false);
+  });
+
+  it("I and O set no points when the host shows no in/out markers", () => {
+    const { dispatch, spies } = setupHook({ inOutKeys: false });
+    usePlayerStore.setState({ currentTime: 2 });
+
+    act(() => {
+      dispatch(keydown({ code: "KeyI", key: "i" }));
+      dispatch(keydown({ code: "KeyO", key: "o" }));
+    });
+
+    expect(usePlayerStore.getState().inPoint).toBeNull();
+    expect(usePlayerStore.getState().outPoint).toBeNull();
+    expect(spies.seek).not.toHaveBeenCalled();
+  });
+
+  it("Space and the shuttle keys still work", () => {
+    const { dispatch, spies } = setupHook({ muteKey: false, inOutKeys: false });
+
+    act(() => {
+      dispatch(keydown({ code: "Space", key: " " }));
+    });
+    expect(spies.play).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      dispatch(keydown({ code: "KeyK", key: "k" }));
+    });
+    expect(spies.pause).toHaveBeenCalledTimes(1);
   });
 });
 

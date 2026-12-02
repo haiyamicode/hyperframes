@@ -24,6 +24,10 @@ interface UsePlaybackKeyboardParams {
   playBackward: (rate: number) => void;
   pause: () => void;
   seek: (time: number, options?: { keepPlaying?: boolean }) => void;
+  /** M mutes the preview. Off for a host that shows no audio controls. */
+  muteKey?: boolean;
+  /** I and O set the in and out points. Off for a host that shows no in/out markers. */
+  inOutKeys?: boolean;
 }
 
 // The razor tool owns plain "a" (return to select) while it's armed; this
@@ -44,6 +48,8 @@ export function usePlaybackKeyboard({
   playBackward,
   pause,
   seek,
+  muteKey = true,
+  inOutKeys = true,
 }: UsePlaybackKeyboardParams) {
   const pressedKeysRef = useRef(new Set<string>());
   const playbackKeyDownRef = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -126,7 +132,7 @@ export function usePlaybackKeyboard({
         return;
       }
       if (e.repeat) return;
-      if (key === "m") {
+      if (key === "m" && muteKey) {
         e.preventDefault();
         const state = usePlayerStore.getState();
         state.setAudioMuted(!state.audioMuted);
@@ -161,13 +167,13 @@ export function usePlaybackKeyboard({
         shuttle("forward");
         return;
       }
-      if (key === "i") {
+      if (key === "i" && inOutKeys) {
         e.preventDefault();
         const t = getAdapter()?.getTime() ?? usePlayerStore.getState().currentTime;
         usePlayerStore.getState().setInPoint(e.shiftKey ? null : t);
         return;
       }
-      if (key === "o") {
+      if (key === "o" && inOutKeys) {
         e.preventDefault();
         const t = getAdapter()?.getTime() ?? usePlayerStore.getState().currentTime;
         usePlayerStore.getState().setOutPoint(e.shiftKey ? null : t);
@@ -188,7 +194,7 @@ export function usePlaybackKeyboard({
         return;
       }
     },
-    [pause, shuttle, stepFrames, togglePlay, getAdapter, seek],
+    [pause, shuttle, stepFrames, togglePlay, getAdapter, seek, muteKey, inOutKeys],
   );
 
   const handlePlaybackKeyUp = useCallback((e: KeyboardEvent) => {

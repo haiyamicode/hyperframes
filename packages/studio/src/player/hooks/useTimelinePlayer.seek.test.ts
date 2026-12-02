@@ -265,6 +265,36 @@ describe("useTimelinePlayer audio controls (#835)", () => {
   });
 });
 
+describe("useTimelinePlayer without audio controls", () => {
+  it("plays the preview unmuted at full volume whatever mute was saved", () => {
+    usePlayerStore.setState({ audioMuted: true, audioVolume: 0.2 });
+    const { api, root } = renderTimelinePlayerHarness({ audioControls: false });
+    const postMessage = vi.fn();
+
+    attachIframeAdapter(api, { postMessage });
+    postMessage.mockClear();
+
+    act(() => {
+      usePlayerStore.getState().setPlaybackRate(1.5);
+    });
+
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "set-muted", muted: false }),
+      "*",
+    );
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "set-volume", volume: 1 }),
+      "*",
+    );
+    expect(postMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ action: "set-muted", muted: true }),
+      "*",
+    );
+
+    unmountWithAct(root);
+  });
+});
+
 describe("useTimelinePlayer seek keepPlaying option (#834)", () => {
   it("publishes a seek as a person's seek, so a paused timeline follows it", () => {
     const { root, api } = renderAttachedTimelinePlayer();

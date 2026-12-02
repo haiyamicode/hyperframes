@@ -50,6 +50,17 @@ export interface UseTimelinePlayerOptions {
   onShadowPromoted?: () => void;
   /** A reload was abandoned (cause in the message); the previous preview is still showing. */
   onPreviewReloadFailed?: (message: string) => void;
+  /**
+   * The host shows the player's mute and volume controls (default). A host without them owns no
+   * mute: the preview always plays at full volume, M does nothing, and a mute or volume saved by
+   * an earlier session is not applied.
+   */
+  audioControls?: boolean;
+  /**
+   * The host shows the in and out points (default). A host without them keeps none: I and O
+   * do nothing, so playback is never stopped or looped at a point nobody can see.
+   */
+  inOutPoints?: boolean;
 }
 
 const publishSeek = (time: number, options?: { follow?: boolean }) =>
@@ -58,6 +69,8 @@ const publishSeek = (time: number, options?: { follow?: boolean }) =>
 export function useTimelinePlayer({
   onShadowPromoted,
   onPreviewReloadFailed,
+  audioControls = true,
+  inOutPoints = true,
 }: UseTimelinePlayerOptions = {}) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const rafRef = useRef<number>(0);
@@ -198,8 +211,9 @@ export function useTimelinePlayer({
   }, []);
   const applyPreviewAudioState = useCallback(() => {
     const { audioMuted, audioVolume } = usePlayerStore.getState();
-    applyPreviewAudioFlags(iframeRef.current, audioMuted, audioVolume);
-  }, []);
+    if (audioControls) applyPreviewAudioFlags(iframeRef.current, audioMuted, audioVolume);
+    else applyPreviewAudioFlags(iframeRef.current, false, 1);
+  }, [audioControls]);
   const play = useCallback(() => {
     const { timelineReady, playLocked } = usePlayerStore.getState();
     if (!timelineReady || playLocked) return;
@@ -391,6 +405,8 @@ export function useTimelinePlayer({
       playBackward,
       pause,
       seek,
+      muteKey: audioControls,
+      inOutKeys: inOutPoints,
     });
 
   const {
